@@ -216,3 +216,39 @@ export const addCoins = async (req, res) => {
     });
   }
 }
+
+export const addCoinsInternal = async (req, res) => {
+  try {
+    if (req.headers["x-internal-key"] !== process.env.INTERNAL_API_KEY) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const { userId, coins } = req.body;
+
+    if (!userId || !Number.isFinite(Number(coins)) || Number(coins) <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid userId and coins are required",
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      userId,
+      { $inc: { interviewCoin: Number(coins) } },
+      { new: true }
+    );
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Coins added successfully",
+      interviewCoin: user.interviewCoin,
+    });
+  } catch (error) {
+    console.error("addCoinsInternal error:", error);
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
